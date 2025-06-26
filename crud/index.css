@@ -1,0 +1,32 @@
+body {
+    background: linear-gradient(135deg, #00c9ff, #92fe9d);
+    min-height: 100vh;
+}
+
+h2 {
+    font-weight: bold;
+}
+
+.card {
+    border-radius: 1rem;
+    background-color: #f8f9fa;
+}
+
+button {
+    border-radius: 1rem;
+}
+
+.car-card {
+    background-color: #ffffff;
+    border-radius: 1rem;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    transition: transform 0.2s ease;
+}
+
+.car-card:hover {
+    transform: scale(1.02);
+}
+
+.car-card .btn {
+    border-radius: 0.5rem;
+}

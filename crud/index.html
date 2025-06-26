@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cars</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="index.css">
+</head>
+<body class="bg-gradient">
+
+    <div class="container py-5">
+        <h2 class="text-center mb-4 text-primary">Car Management System</h2>
+
+        <div class="search">
+        <input id="searchInput" type="text" placeholder="Search by car name" />
+        <button onclick="editCar()">edit</button>
+      </div>
+        <form id="carForm" class="card p-4 shadow-lg mb-4">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <input type="text" id="model" class="form-control" placeholder="Model" required />
+                </div>
+                <div class="col-md-6">
+                    <input type="text" id="brand" class="form-control" placeholder="Brand" required />
+                </div>
+                <div class="col-md-6">
+                    <input type="color" id="color" class="form-control form-control-color" title="Choose color" required />
+                </div>
+                <div class="col-md-6">
+                    <input type="number" id="year" class="form-control" placeholder="Year" required />
+                </div>
+                <div class="col-md-6">
+                    <input type="number" id="price" class="form-control" placeholder="Price $" required />
+                </div>
+                <div class="col-md-6">
+                    <select id="fuel" class="form-select" required>
+                        <option value="">Select Fuel Type</option>
+                        <option>Petrol</option>
+                        <option>Diesel</option>
+                        <option>Electric</option>
+                        <option>Hybrid</option>
+                    </select>
+                </div>
+                <div class="col-12">
+                    <textarea id="description" class="form-control" rows="2" placeholder="Description" required></textarea>
+                </div>
+                <div class="col-12 text-end">
+                    <button type="submit" class="btn btn-success">Add Car</button>
+                </div>
+            </div>
+        </form>
+
+        <div id="carList" class="row gy-4"></div>
+    </div>
+
+    <script src="index.js"></script>
+</body>
+</html>
