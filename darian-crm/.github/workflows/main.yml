@@ -1,0 +1,83 @@
+name: Darian Serivce CI/CD
+
+on:
+  push:
+    branches: [ main ]
+
+env:
+  API_IMAGE_NAME: darian-crm
+  API_CONTAINER_NAME: darian-crm
+  REGISTRY: ghcr.io
+  SSH_HOST: ${{ secrets.SERVER_IP }}
+  SSH_USER: ${{ secrets.SERVER_USERNAME }}
+  SSH_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+  PORT: 7272:8080
+  HOST_ASSETS_PATH: /var/static/darian-service/assets
+  CONTAINER_ASSETS_PATH: /app/wwwroot/Files/assets
+
+jobs:
+  build_and_push:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      repo_lower: ${{ steps.vars.outputs.repo_lower }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to the Container registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GH_TOKEN }}
+
+      - name: Convert repo name to lowercase
+        id: vars
+        run: |
+          echo "repo_lower=$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+      - name: Build and push API Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./Darian.Service.Api/Dockerfile
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ steps.vars.outputs.repo_lower }}/${{ env.API_IMAGE_NAME }}:${{ github.sha }}
+          cache-from: type=registry,ref=${{ env.REGISTRY }}/${{ steps.vars.outputs.repo_lower }}/${{ env.API_IMAGE_NAME }}:buildcache
+          cache-to: type=registry,ref=${{ env.REGISTRY }}/${{ steps.vars.outputs.repo_lower }}/${{ env.API_IMAGE_NAME }}:buildcache,mode=max
+          build-args: |
+            BUILD_CONFIGURATION=Release
+  deploy:
+    needs: build_and_push
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      REPO_NAME: ${{ needs.build_and_push.outputs.repo_lower }}
+    steps:
+      - name: Executing remote SSH commands to deploy
+        uses: appleboy/ssh-action@master
+        with:
+          host: "${{ env.SSH_HOST }}"
+          username: "${{ env.SSH_USER }}"
+          port: 2240
+          key: "${{ env.SSH_KEY }}"
+          script: |
+            echo "${{ secrets.GH_TOKEN }}" | docker login ${{ env.REGISTRY }} -u ${{ github.actor }} --password-stdin
+            docker pull ${{ env.REGISTRY }}/${{ env.REPO_NAME }}/${{ env.API_IMAGE_NAME }}:${{ github.sha }}
+            docker stop ${{ env.API_CONTAINER_NAME }} || true
+            docker rm ${{ env.API_CONTAINER_NAME }} || true
+            mkdir -p ${{ env.HOST_ASSETS_PATH }}
+            chmod -R 777 ${{ env.HOST_ASSETS_PATH }}
+            docker run -d \
+              --restart unless-stopped \
+              --name ${{ env.API_CONTAINER_NAME }} \
+              -p ${{ env.PORT }} \
+              -v ${{ env.HOST_ASSETS_PATH }}:${{ env.CONTAINER_ASSETS_PATH }} \
+              ${{ env.REGISTRY }}/${{ env.REPO_NAME }}/${{ env.API_IMAGE_NAME }}:${{ github.sha }}
